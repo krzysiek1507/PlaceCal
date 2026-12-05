@@ -106,9 +106,9 @@ class SitemapsController < ApplicationController
                        .where(dtstart: ..EVENTS_WINDOW.from_now.end_of_day)
                        .reorder(dtstart: :asc)
                        .limit(MAX_URLS_PER_SITEMAP)
-                       .pluck('events.id', 'events.updated_at')
+                       .select(:id, :summary, :updated_at, :place_id, :organiser_id, :online_address_id, :address_id)
                        .uniq
-                       .map { |id, updated_at| url_entry("#{base_url}/events/#{id}", updated_at) }
+                       .map { |event| url_entry("#{base_url}/events/#{event.to_param}", event.updated_at) }
     wrap_urlset(urls)
   end
 
