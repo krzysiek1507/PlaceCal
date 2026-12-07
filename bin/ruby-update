@@ -4,16 +4,30 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 want=$(cat .ruby-version)
-rbenv install --skip-existing "$want"
+if command -v rbenv >/dev/null; then
+  eval "$(rbenv init - --no-rehash)"
+  rbenv install --skip-existing "$want"
+  pinned=$(cat ../*/.ruby-version 2>/dev/null; rbenv global)
+  versions=$(rbenv versions --bare)
+  uninstall() { rbenv uninstall -f "$1"; }
+elif command -v rvm >/dev/null; then
+  rvm install "$want"
+  rvm use "$want"
+  pinned=$(cat ../*/.ruby-version 2>/dev/null; rvm current | sed 's/^ruby-//')
+  versions=$(rvm list strings | sed 's/^ruby-//')
+  uninstall() { rvm uninstall "$1"; }
+else
+  echo "Install rbenv or RVM to manage Ruby versions" >&2
+  exit 1
+fi
 bin/setup
 
-pinned=$(cat ../*/.ruby-version 2>/dev/null; rbenv global)
-for version in $(rbenv versions --bare); do
+for version in $versions; do
   [[ $version == "${want%.*}".* && $version != "$want" ]] || continue
   if grep -qx "$version" <<<"$pinned"; then
     echo "Keeping Ruby $version, another project uses it"
   else
     echo "Removing Ruby $version"
-    rbenv uninstall -f "$version"
+    uninstall "$version"
   fi
 done

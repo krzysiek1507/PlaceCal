@@ -1,2 +1,8 @@
-eval "$(rbenv init - --no-rehash)" 2>/dev/null
+if command -v rbenv >/dev/null 2>&1; then
+	eval "$(rbenv init - --no-rehash)" 2>/dev/null
+elif [ -s "$HOME/.rvm/scripts/rvm" ]; then
+	# Load RVM in this non-interactive hook and select the project Ruby.
+	. "$HOME/.rvm/scripts/rvm"
+	rvm use "$(cat .ruby-version)" --quiet
+fi
 npx lint-staged

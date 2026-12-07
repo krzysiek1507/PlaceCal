@@ -11,12 +11,20 @@ if [[ -n $from && $from != "$null_ref" ]] &&
   exit 0
 fi
 
-command -v rbenv >/dev/null && eval "$(rbenv init - --no-rehash)"
-
 want_ruby=$(cat .ruby-version)
-if command -v rbenv >/dev/null && ! rbenv versions --bare | grep -qx "$want_ruby"; then
-  echo "== Installing Ruby $want_ruby (bin/ruby-update also removes older patches) =="
-  rbenv install --skip-existing "$want_ruby" || echo "Ruby $want_ruby didn't install. Run: rbenv install $want_ruby"
+if command -v rbenv >/dev/null; then
+  eval "$(rbenv init - --no-rehash)"
+
+  if ! rbenv versions --bare | grep -qx "$want_ruby"; then
+    echo "== Installing Ruby $want_ruby (bin/ruby-update also removes older patches) =="
+    rbenv install --skip-existing "$want_ruby" || echo "Ruby $want_ruby didn't install. Run: rbenv install $want_ruby"
+  fi
+elif command -v rvm >/dev/null; then
+  if ! rvm list strings | grep -qx "ruby-$want_ruby"; then
+    echo "== Installing Ruby $want_ruby (bin/ruby-update also removes older patches) =="
+    rvm install "$want_ruby" || echo "Ruby $want_ruby didn't install. Run: rvm install $want_ruby"
+  fi
+  rvm use "$want_ruby" >/dev/null || echo "Couldn't select Ruby $want_ruby. Run: rvm use $want_ruby"
 fi
 
 bin/bundle check >/dev/null 2>&1 || bin/bundle install --quiet || echo "bundle install failed. Run: bin/bundle install"
